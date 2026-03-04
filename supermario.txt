@@ -1,0 +1,226 @@
+STEP 1: Launch EC2
+Go to
+
+EC2 → Launch Instance
+
+Use:
+
+Name: mario-devops
+AMI: Ubuntu
+Instance: t3.micro
+Storage: 20GB
+
+Security group allow:
+
+SSH (22)
+HTTP (80)
+
+Then launch.
+
+
+STEP 2: Connect and Install Tools
+Inside EC2:
+
+sudo su
+apt update -y
+
+Install Docker:
+
+apt install docker.io -y
+usermod -aG docker ubuntu
+newgrp docker
+
+Install Terraform:
+
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+
+apt update
+apt install terraform -y
+
+
+
+
+Install AWS CLI:
+
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+
+apt install unzip -y
+unzip awscliv2.zip
+sudo ./aws/install
+
+
+Install Kubectl:
+
+curl -LO https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl
+
+install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+
+kubectl version --client
+
+STEP 4️⃣ Create IAM Role
+
+Go to:
+
+IAM → Roles → Create Role
+
+Choose:
+
+Service: EC2
+Policy: AdministratorAccess
+
+Then create role.
+
+STEP 5️⃣ Attach IAM Role to EC2
+
+Go to EC2 instance.
+
+Actions
+→ Security
+→ Modify IAM role
+
+Attach the role.
+
+
+STEP 6️⃣ Clone Mario Project
+
+Run:
+
+mkdir supermario
+cd supermario
+
+git clone https://github.com/akshu20791/supermario-game
+
+Then go to terraform folder.
+
+cd supermario-game
+cd EKS-TF
+
+
+STEP 7️⃣ Create S3 Bucket
+
+Open:
+
+AWS → S3 → Create bucket
+
+Example:
+
+mario-terraform-state-12345
+
+Terraform will store state file here.
+
+STEP 8️⃣ Edit Terraform Backend
+Then edit:
+
+vim backend.tf
+
+backend.tf (Copy Paste Full File)
+terraform {
+  backend "s3" {
+    bucket         = "your-unique-bucket-name"
+    key            = "EKS-TF/terraform.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+  }
+}
+
+STEP 6: Terraform
+
+Then check again:
+
+ls
+
+You should see only:
+
+backend.tf
+main.tf
+provider.tf
+
+Step 1: Open the Terraform file
+
+Go to the Terraform folder if you are not already there.
+
+cd ~/supermario/supermario-game/EKS-TF
+
+Open the file:
+
+vim main.tf
+
+Step 2: Find the node group section
+Change the instance type
+
+instance_types = ["t3.small"]
+
+In vim:
+
+Press ESC
+
+Type
+
+:wq
+
+Press Enter
+
+
+terraform init
+terraform validate
+## go to AWS ACCOUNT -> GO TO VPC -> GO TO SUBNETS -> DELETE subnet in availability zone us-east-1e
+
+
+Run:
+
+You have completed:
+
+✅ EC2 setup
+✅ Docker installation
+✅ Terraform installation
+✅ AWS CLI installation
+✅ Kubectl installation
+
+terraform plan
+
+terraform apply --auto-approve
+
+Cluster creation will again take about 10 to 15 minutes.
+Now EKS cluster will create successfully.
+
+terraform plan
+terraform apply --auto-approve
+
+STEP 7: Update kubeconfig 
+
+aws eks update-kubeconfig --name EKS_CLOUD --region us-east-1
+
+
+🚀 STEP 8: Deploy Mario (From Page 17)
+cd ..
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+kubectl get all
+
+Then:
+
+kubectl describe service mario-service
+
+Copy LoadBalancer DNS.
+
+Open in browser using:
+
+http://<dns-name>
+
+Not https.
+
+You will see Mario game
+
+When finished:
+
+terraform destroy --auto-approve
+
+Then:
+
+Terminate EC2.
+
+Delete S3 bucket.
+
+
